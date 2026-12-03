@@ -28,8 +28,18 @@
 \renewcommand{\headrulewidth}{0.4pt}
 \lstdefinestyle{codigo}{basicstyle=\ttfamily\small,backgroundcolor=\color{codebg},frame=single,rulecolor=\color{codeframe},breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,tabsize=2,numbers=left,numberstyle=\tiny\color{muted},xleftmargin=1.5em,framexleftmargin=1em}
 \lstset{style=codigo}
-\newcommand{\arquivo}[1]{\texttt{\detokenize{#1}}}
+% Caminhos e URLs quebram linha em / . _ - para nao ultrapassar a margem.
+\urlstyle{tt}
+\makeatletter
+\g@addto@macro{\UrlBreaks}{\do\_\do\-}
+\makeatother
+\newcommand{\arquivo}[1]{\path{#1}}
+\setlength{\emergencystretch}{3em}
+% Termos longos em monoespacada (nomes de classes) nao hifenizam: aceita
+% espacamento um pouco mais largo em vez de ultrapassar a margem.
+\tolerance=2000
 \begin{document}
+\hypersetup{pageanchor=false}
 \begin{titlepage}
 \centering
 \vspace*{2.2cm}
@@ -49,9 +59,9 @@
 \vspace{1.4cm}
 {\large Novembro de 2026\par}
 \end{titlepage}
+\hypersetup{pageanchor=true}
 \pagenumbering{roman}
 \tableofcontents
-\listoftables
 \clearpage
 \pagenumbering{arabic}
 
@@ -86,7 +96,7 @@ O catálogo e a origem do áudio são providos pelo Audius. O projeto não mant�
 
 A única cópia de áudio mantida pelo projeto é o cache de arquivos MP3 gerados para download, armazenado no Amazon S3 com expiração automática. O download só é oferecido para faixas com \texttt{is\_downloadable} verdadeiro e sem condições adicionais (\texttt{is\_download\_gated}), como seguir o artista ou comprar a faixa.
 
-Existe uma migração SQL denominada \arquivo{20260518002513\_spotify\_connections.sql}, que cria uma tabela para conexões Spotify. A existência dessa tabela, isoladamente, não comprova um fluxo OAuth funcional. Na inspeção realizada, não foi identificada implementação correspondente de autorização, callback e renovação de tokens Spotify. A integração de catálogo e reprodução efetivamente identificada está baseada no Audius.
+Existe uma migração SQL denominada \arquivo{20260518002513_spotify_connections.sql}, que cria uma tabela para conexões Spotify. A existência dessa tabela, isoladamente, não comprova um fluxo OAuth funcional. Na inspeção realizada, não foi identificada implementação correspondente de autorização, callback e renovação de tokens Spotify. A integração de catálogo e reprodução efetivamente identificada está baseada no Audius.
 
 \section{Organização em camadas}
 A solução divide-se em quatro áreas:
@@ -162,7 +172,7 @@ Para desenvolvimento, o frontend é iniciado com \texttt{ionic serve}; o backend
 
 O README registra hospedagem do backend no Render, com diretório raiz \arquivo{backend}, comando de build \texttt{npm install \&\& npm run build} e comando de inicialização \texttt{npm start}, publicado a partir da branch \texttt{main}. Esses dados representam a configuração documentada no repositório, não uma verificação independente do estado atual do serviço remoto.
 
-O frontend obtém os endereços dos serviços em \arquivo{src/environments/environment.ts} e \arquivo{environment.prod.ts}: \texttt{apiUrl} (backend), \texttt{supabaseUrl}, \texttt{supabasePublishableKey} e \texttt{downloadFunctionUrl}, que aponta para \texttt{<supabaseUrl>/functions/v1/download-track}.
+O frontend obtém os endereços dos serviços em \arquivo{src/environments/environment.ts} e \arquivo{environment.prod.ts}: \texttt{apiUrl} (backend), \texttt{supabaseUrl}, \texttt{supabasePublishableKey} e \texttt{downloadFunctionUrl}, que aponta para \path{<supabaseUrl>/functions/v1/download-track}.
 
 A Edge Function é publicada com a Supabase CLI (\texttt{supabase functions deploy download-track}). A Lambda pode ser publicada pelo AWS SAM (\texttt{sam build} e \texttt{sam deploy}) ou, quando a conta não permite o CloudFormation, criada manualmente pelo console da AWS com os pacotes gerados a partir do mesmo código.
 
@@ -210,7 +220,7 @@ O \texttt{AuthService} concentra o fluxo de autenticação do cliente com Supaba
 O \texttt{PlaylistService} concentra operações da biblioteca e favoritos. O método \texttt{syncWithSession()} acompanha \texttt{isAuthenticated\$}: ao entrar uma sessão, carrega playlists e favoritos; ao sair, limpa esse estado por \texttt{clear()}. Sem sessão, nenhuma chamada a \texttt{/library} é feita. O fluxo é compartilhado com \texttt{share()}, de modo que vários componentes inscritos ao mesmo tempo dividem uma única carga.
 
 \subsection{AccountGateService}
-O \texttt{AccountGateService} protege as ações que exigem conta. O método \texttt{requireAccount(acao)} retorna verdadeiro quando há sessão. Caso contrário, não realiza chamada à API e abre um modal (\texttt{AlertController} do Ionic) com o título ``Faça login para continuar'', a descrição da ação e os botões ``Agora não'' e ``Entrar''. O botão ``Entrar'' navega para \texttt{/auth} com o parâmetro \texttt{returnUrl} contendo a rota atual. Uma proteção interna impede que vários cliques empilhem modais.
+O \texttt{AccountGateService} protege as ações que exigem conta. O método \texttt{requireAccount(acao)} retorna verdadeiro quando há sessão. Caso contrário, não realiza chamada à API e abre um modal do Ionic, criado pelo \texttt{AlertController}, com o título ``Faça login para continuar'', a descrição da ação e os botões ``Agora não'' e ``Entrar''. O botão ``Entrar'' navega para \texttt{/auth} com o parâmetro \texttt{returnUrl} contendo a rota atual. Uma proteção interna impede que vários cliques empilhem modais.
 
 \subsection{DownloadService}
 O \texttt{DownloadService} implementa o download em duas plataformas. Em ambas, solicita à Edge Function o link do arquivo (\texttt{link=1}). Na web, navega para o link, e o cabeçalho \texttt{Content-Disposition} faz o navegador salvar o arquivo sem sair da página; o atributo \texttt{download} de âncoras não é usado, pois é ignorado em URLs de outra origem. No Android e no iOS, usa \texttt{@capacitor/file-transfer} para gravar em \arquivo{Documents/Melodix}, com progresso, e oferece abrir ou compartilhar o arquivo com \texttt{@capacitor/share}.
@@ -308,7 +318,7 @@ A chamada \texttt{envSchema.parse(process.env)} interrompe a inicialização qua
 \section{API interna}
 As rotas são agrupadas por domínio. O roteador Audius expõe consulta pública do catálogo. O roteador Library aplica autenticação antes de registrar operações.
 
-\begin{longtable}{p{0.13\textwidth}p{0.48\textwidth}p{0.33\textwidth}}
+\begin{longtable}{p{0.12\textwidth}p{0.46\textwidth}p{0.31\textwidth}}
 \toprule
 \textbf{Método} & \textbf{Rota} & \textbf{Descrição}\\
 \midrule
@@ -321,7 +331,7 @@ GET & \texttt{/library/playlists/:id} & Consulta playlist e faixas.\\
 PUT & \texttt{/library/playlists/:id} & Atualiza playlist.\\
 DELETE & \texttt{/library/playlists/:id} & Exclui playlist.\\
 POST & \texttt{/library/playlists/:id/tracks} & Adiciona ou atualiza faixa.\\
-DELETE & \texttt{/library/playlists/:id/tracks/:trackId} & Remove faixa.\\
+DELETE & \path{/library/playlists/:id/tracks/:trackId} & Remove faixa.\\
 GET & \texttt{/library/favorites} & Lista favoritos.\\
 POST & \texttt{/library/favorites} & Registra favorito.\\
 DELETE & \texttt{/library/favorites/:trackId} & Remove favorito.\\
@@ -374,7 +384,7 @@ O endpoint oficial \texttt{/v1/tracks/\{id\}/download} do Audius entrega o arqui
 \section{Edge Function download-track}
 Implementada em \arquivo{supabase/functions/download-track/index.ts}, em TypeScript para Deno. É pública (\texttt{verify\_jwt = false} em \arquivo{supabase/config.toml}), pois baixar não exige conta.
 
-\begin{longtable}{p{0.13\textwidth}p{0.42\textwidth}p{0.39\textwidth}}
+\begin{longtable}{p{0.12\textwidth}p{0.40\textwidth}p{0.37\textwidth}}
 \toprule
 \textbf{Método} & \textbf{Requisição} & \textbf{Resposta}\\
 \midrule
@@ -447,7 +457,7 @@ O servidor configura CORS por meio do pacote \texttt{cors}. A lista explícita d
 Há também expressão regular para permitir endereços HTTP de rede privada nas faixas 10.x.x.x, 192.168.x.x e 172.16.x.x a 172.31.x.x, desde que utilizem a porta 8100. Requisições sem cabeçalho Origin também são aceitas. Origens não autorizadas recebem erro de CORS. A opção \texttt{credentials: true} habilita requisições com credenciais no contexto CORS, mantendo a validação da origem.
 
 \section{CORS nas funções de download}
-A Edge Function \texttt{download-track} aplica política própria, lida do secret \texttt{ALLOWED\_ORIGINS}. Sem o secret, libera \texttt{http://localhost:8100}, \texttt{capacitor://localhost}, \texttt{http://localhost} e \texttt{https://localhost}. A resposta inclui \texttt{Vary: Origin} e expõe os cabeçalhos \texttt{Content-Disposition}, \texttt{Content-Length}, \texttt{Content-Type} e \texttt{X-File-Name}. Se a origem do frontend publicado não estiver na lista, o navegador bloqueia a leitura do link; o aplicativo recorre então à navegação direta para a função, que ainda redireciona ao arquivo, mas sem exibir a mensagem de faixa não liberada.
+A Edge Function \texttt{download-track} aplica política própria, lida do secret \texttt{ALLOWED\_ORIGINS}. Sem o secret, libera \path{http://localhost:8100}, \path{capacitor://localhost}, \path{http://localhost} e \path{https://localhost}. A resposta inclui \texttt{Vary: Origin} e expõe os cabeçalhos \texttt{Content-Disposition}, \texttt{Content-Length}, \texttt{Content-Type} e \texttt{X-File-Name}. Se a origem do frontend publicado não estiver na lista, o navegador bloqueia a leitura do link; o aplicativo recorre então à navegação direta para a função, que ainda redireciona ao arquivo, mas sem exibir a mensagem de faixa não liberada.
 
 A Lambda e o S3 não precisam de CORS: a Lambda é chamada apenas pela Edge Function, de servidor para servidor, e o S3 é acessado por navegação ou pelo download nativo do aplicativo.
 
@@ -502,7 +512,7 @@ AnalyserNode
       v
 AudioContext.destination
 \end{lstlisting}
-O \texttt{AudioContext} representa o contexto de processamento. \texttt{MediaElementAudioSourceNode} conecta o elemento de áudio ao grafo. \texttt{AnalyserNode} obtém dados de frequência sem interromper a saída. A conexão com \texttt{destination} mantém o sinal encaminhado à saída de áudio.
+O \texttt{AudioContext} representa o contexto de processamento. O nó \texttt{MediaElementAudioSourceNode} conecta o elemento de áudio ao grafo. \texttt{AnalyserNode} obtém dados de frequência sem interromper a saída. A conexão com \texttt{destination} mantém o sinal encaminhado à saída de áudio.
 
 \section{Parâmetros do analisador}
 O código configura \texttt{analyserNode.fftSize = 64} e \texttt{smoothingTimeConstant = 0.8}. O tamanho FFT determina a resolução da análise. Para esse valor, \texttt{frequencyBinCount} contém 32 posições, metade de \texttt{fftSize}. O parâmetro de suavização reduz mudanças abruptas entre quadros consecutivos.
@@ -541,7 +551,7 @@ A configuração \texttt{crossOrigin = 'anonymous'} deve ocorrer antes de atribu
 \section{Supabase e PostgreSQL}
 O Supabase fornece autenticação e acesso ao PostgreSQL. A configuração local está em \arquivo{supabase/config.toml}. O projeto local é identificado como \texttt{spotify}; a configuração habilita API, banco, autenticação, Realtime e Storage. O limite de arquivo configurado para Storage local é 50 MiB.
 
-A migração \arquivo{20260517192304\_auth\_owned\_library.sql} cria \texttt{playlists}, \texttt{playlist\_tracks} e \texttt{favorites}.
+A migração \arquivo{20260517192304_auth_owned_library.sql} cria \texttt{playlists}, \texttt{playlist\_tracks} e \texttt{favorites}.
 
 \section{Tabela playlists}
 Armazena UUID, proprietário, nome, descrição, capa e datas de criação e atualização. \texttt{user\_id} referencia \texttt{auth.users(id)} com exclusão em cascata. O nome deve conter entre 1 e 80 caracteres após remoção de espaços externos. A descrição aceita até 240 caracteres.
@@ -726,8 +736,8 @@ O backend possui \texttt{/health}. Recomenda-se complementar essa verificação 
 \arquivo{aws/mp3-converter/src/} & Lambda de conversão: requisição, Audius e ffmpeg.\\
 \arquivo{aws/mp3-converter/template.yaml} & Função, camada e bucket (AWS SAM).\\
 \arquivo{aws/mp3-converter/scripts/} & Geração da camada do ffmpeg e teste local.\\
-\arquivo{supabase/migrations/20260517192304\_auth\_owned\_library.sql} & Tabelas, índices, RLS e permissões.\\
-\arquivo{supabase/migrations/20260518002513\_spotify\_connections.sql} & Tabela de conexões Spotify.\\
+\arquivo{supabase/migrations/20260517192304_auth_owned_library.sql} & Tabelas, índices, RLS e permissões.\\
+\arquivo{supabase/migrations/20260518002513_spotify_connections.sql} & Tabela de conexões Spotify.\\
 \arquivo{capacitor.config.ts} & Configuração do Capacitor.\\
 \bottomrule
 \end{longtable}
