@@ -1,4 +1,6 @@
 <ion-app>
   <ion-router-outlet></ion-router-outlet>
   <app-mini-player *ngIf="showMiniPlayer$ | async"></app-mini-player>
+  <!-- Pop-up "Faça login para continuar" (acoes que exigem conta) -->
+  <app-login-required-popup></app-login-required-popup>
 </ion-app>
