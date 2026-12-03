@@ -1,0 +1,24 @@
+<!-- Pop-up de login — mesmo elemento HTML proprio dos pop-ups de playlists -->
+<div class="popup-overlay" *ngIf="prompt$ | async as action" (click)="dismiss()">
+  <div
+    class="popup-card"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="login-required-title"
+    (click)="$event.stopPropagation()"
+  >
+    <h2 class="popup-title" id="login-required-title">Faça login para continuar</h2>
+    <p class="popup-message">
+      {{ action }} precisa de login. Ouvir músicas continua liberado sem conta.
+    </p>
+
+    <div class="popup-actions">
+      <button type="button" class="popup-btn popup-btn--confirm" (click)="confirm()">
+        Entrar
+      </button>
+      <button type="button" class="popup-btn popup-btn--cancel" (click)="dismiss()">
+        Agora não
+      </button>
+    </div>
+  </div>
+</div>
